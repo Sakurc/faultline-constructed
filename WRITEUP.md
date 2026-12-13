@@ -68,6 +68,6 @@ This prototype makes **no efficacy claim yet**. The plan, with pre-committed thr
 
 ## Links
 
-- Prototype: `index.html` in this repository (open it — that is the whole deployment).
-- Repository: to be published as a public GitHub repo before submission; link inserted here and in SUBMISSIONS.md at that time.
+- Prototype (live): https://sakurc.github.io/faultline-constructed/
+- Repository: https://github.com/Sakurc/faultline-constructed (`index.html` is the whole deployment — open it offline and it still works).
 - Demo video: optional per rules; a 90-second screen capture of the misconception path is planned if time permits before the internal deadline.

@@ -3,6 +3,7 @@
 | Date | File / action | Submission ID | Public score | Quota | Next slot plan |
 |---|---|---|---|---|---|
 | 2026-12-13 | Prototype + write-up built locally (`index.html`, `WRITEUP.md`) | — not submitted yet | — | n/a (single Devpost entry) | Publish public GitHub repo, insert link into WRITEUP.md, submit via Devpost account Sakurc before internal deadline 2026-12-27 |
+| 2026-12-14 | E2E re-run ALL PASS; public repo published https://github.com/Sakurc/faultline-constructed ; GitHub Pages enabled https://sakurc.github.io/faultline-constructed/ (building at push time); WRITEUP links inserted | — not submitted yet | — | n/a | Neon review, then Devpost submit (Sakurc) before 2026-12-27; verify Pages 200 |
 
 - Official page: https://constructed-2026.devpost.com/ (re-read 2026-12-13)
 - Deadline: 2026-12-29 00:45 ET = 2026-12-29 13:45 Taipei (Rules page elsewhere says
