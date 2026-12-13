@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Faultline — a wrong answer is a map</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2742%27 fill=%27%230a6cff%27/%3E%3C/svg%3E">
+<meta name="description" content="Faultline diagnoses the misconception under a wrong fraction answer, then repairs that exact fault line.">
+<style>
+/* hallmark: quiet apple-white, glass only where a finger lands, one brand blue */
+:root{
+--ground:#fbfbfc;--ink:#0b0b0c;--soft:#55555e;--faint:#6e6e75;--line:rgb(10 20 40/.09);
+--muted:#f3f3f5;--stage:#ececee;--blue:#0a6cff;--blue-soft:#e8f1ff;--amber:#b45309;--amber-soft:#fdf3e3;
+--green:#15803d;--green-soft:#e9f7ee;--surface:#fff;
+--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+--ease:cubic-bezier(.23,1,.32,1);--radius:28px;
+--shadow:0 1px 2px rgb(10 20 40/.05),0 8px 20px rgb(10 20 40/.06);
+}
+*{box-sizing:border-box}
+html,body{overflow-x:clip}
+body{margin:0;background:linear-gradient(to bottom,var(--ground),var(--muted) 460px);color:var(--ink);
+font:400 15px/1.65 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px 72px}
+/* glass controls only */
+.glass{background:rgb(255 255 255/.55);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6);
+border:1px solid rgb(255 255 255/.7);box-shadow:inset 0 1px 0 rgb(255 255 255/.9),inset 0 -1px 0 rgb(10 20 40/.06),0 8px 24px rgb(10 20 40/.10)}
+nav{position:sticky;top:14px;z-index:20;display:flex;align-items:center;gap:16px;margin:14px auto 0;
+width:calc(100% - 48px);max-width:1192px;padding:8px 10px 8px 20px;border-radius:999px}
+.logo{font-weight:600;letter-spacing:-.02em;font-size:17px}
+.logo span{color:var(--blue)}
+nav .sp{flex:1}
+nav a{color:var(--soft);text-decoration:none;font-size:13px;font-weight:500;padding:8px 10px;border-radius:999px}
+nav a:hover{color:var(--ink);background:rgb(255 255 255/.6)}
+.btn{border:0;border-radius:999px;padding:0 22px;height:48px;font-weight:600;font-size:15px;
+transition:transform .25s var(--ease),opacity .25s var(--ease)}
+.btn:active{transform:scale(.97)}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.btn-primary{background:var(--blue);color:#fff;box-shadow:0 3px 8px rgb(10 60 140/.25),inset 0 1px 0 rgb(255 255 255/.35)}
+.btn-ghost{background:var(--surface);border:1px solid var(--line)}
+.hero{padding:64px 0 36px;max-width:900px}
+.hero h1{font-size:clamp(44px,6.4vw,84px);line-height:1.02;letter-spacing:-.02em;font-weight:500;margin:0 0 18px;text-wrap:balance}
+.hero p{font-size:17px;color:var(--soft);margin:0;max-width:62ch}
+.hero .meta{display:flex;gap:28px;flex-wrap:wrap;margin-top:26px;color:var(--faint);font-size:13px}
+.hero .meta b{color:var(--ink);font-weight:600}
+.stage{position:relative;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:12px;align-items:stretch}
+.blob{position:absolute;border-radius:50%;pointer-events:none}
+.blob-a{width:340px;height:340px;background:radial-gradient(circle at 35% 35%,#bcd7ff,#7db4ff);top:36px;right:6%;opacity:.38}
+.blob-b{width:220px;height:220px;background:radial-gradient(circle at 35% 35%,#ffe3b3,#ffc46b);bottom:-60px;left:34%;opacity:.5}
+.panel{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+box-shadow:var(--shadow);padding:28px;min-height:520px;display:flex;flex-direction:column}
+.panel h2{font-size:22px;letter-spacing:-.02em;margin:0 0 6px;font-weight:600}
+.kicker{font:500 12px/1.5 var(--mono);color:var(--faint);margin:0 0 10px}
+.progress{height:6px;border-radius:99px;background:var(--muted);overflow:hidden;margin:14px 0 22px}
+.progress i{display:block;height:100%;background:var(--blue);border-radius:99px;transform-origin:left;transition:transform .5s var(--ease)}
+.q{font-size:26px;line-height:1.35;letter-spacing:-.015em;font-weight:500;margin:4px 0 20px;text-wrap:balance}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .12em;line-height:1.15;font-size:.82em}
+.frac b{font-weight:500;border-bottom:2px solid currentColor;padding:0 .18em}
+.frac i{font-style:normal;padding:0 .18em}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 18px;
+font-size:16px;transition:border-color .2s var(--ease),background .2s var(--ease),transform .2s var(--ease)}
+.opt:hover{border-color:rgb(10 108 255/.45)}
+.opt[aria-pressed="true"]{background:var(--blue-soft);border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.opt small{display:block;color:var(--soft);font-size:13px;margin-top:2px}
+.why{margin-top:22px}
+.why p{margin:0 0 10px;font-weight:600}
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:999px;margin-top:18px}
+.seg button{border:0;background:transparent;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:500;color:var(--soft)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.row{display:flex;gap:8px;align-items:center;margin-top:auto;padding-top:26px;flex-wrap:wrap}
+.row .sp{flex:1}
+.note{color:var(--soft);font-size:13px}
+.fault{margin:0 0 14px}
+.fault-head{display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.fault-head b{font-weight:600}
+.fault-head span{color:var(--faint);font-family:var(--mono);font-size:12px}
+.bar{height:8px;background:var(--muted);border-radius:99px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--blue);transform-origin:left;transition:transform .6s var(--ease)}
+.bar.hot i{background:var(--amber)}
+.fault p{margin:5px 0 0;color:var(--soft);font-size:13px}
+.callout{border-radius:18px;padding:16px 18px;margin:16px 0;font-size:14px}
+.callout.amber{background:var(--amber-soft);color:#7c3f06}
+.callout.green{background:var(--green-soft);color:#14532d}
+.callout.blue{background:var(--blue-soft);color:#0b3d91}
+.callout b{display:block;margin-bottom:2px}
+.evidence{margin:8px 0 0;padding-left:18px;color:var(--soft);font-size:13.5px}
+.evidence li{margin:4px 0}
+.bars-visual{margin:18px 0 6px;display:grid;gap:14px}
+.vbar{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;font-family:var(--mono);font-size:13px}
+.track{position:relative;height:34px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.track .fill{position:absolute;inset:0 auto 0 0;background:var(--blue);opacity:.85;transition:transform .45s var(--ease);transform-origin:left;width:100%}
+.track .cuts{position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0,transparent calc(var(--step) - 1px),rgb(255 255 255/.85) calc(var(--step) - 1px),rgb(255 255 255/.85) var(--step))}
+input[type=range]{width:100%;accent-color:var(--blue);height:40px}
+section{padding-top:72px}
+section h2{font-size:40px;letter-spacing:-.015em;font-weight:500;margin:0 0 10px;text-wrap:balance}
+section .lead{color:var(--soft);font-size:17px;max-width:64ch;margin:0 0 28px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--shadow)}
+.card .num{font:500 12px var(--mono);color:var(--blue)}
+.card h3{margin:10px 0 6px;font-size:18px;letter-spacing:-.01em}
+.card p{margin:0;color:var(--soft)}
+table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+th,td{padding:13px 18px;text-align:left;border-bottom:1px solid var(--line);font-size:14px}
+th{color:var(--soft);font-weight:500;background:var(--muted)}
+td .bar{min-width:120px}
+footer{padding:64px 0 0;color:var(--faint);font-size:13px;display:flex;gap:16px;flex-wrap:wrap}
+.rise{animation:rise .9s cubic-bezier(.25,.1,.25,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media (max-width:900px){
+.stage{grid-template-columns:minmax(0,1fr)}
+.grid3{grid-template-columns:minmax(0,1fr)}
+.panel{min-height:620px;padding:22px}
+.hero{padding:40px 0 28px}
+nav a{display:none}
+.q{font-size:22px}
+section h2{font-size:32px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav class="glass" aria-label="Main">
+  <div class="logo">Fault<span>line</span></div>
+  <div class="sp"></div>
+  <a href="#diagnose">Diagnose</a><a href="#how">How it works</a><a href="#class">Class view</a><a href="#evidence">Evaluation</a>
+  <button class="btn btn-primary" id="nav-start" style="height:40px">Start diagnosis</button>
+</nav>
+<div class="wrap">
+<header class="hero">
+  <h1>A wrong answer is a map.</h1>
+  <p>Grades say a student is wrong. Faultline finds <em>where the thinking cracked</em> — the exact misconception under the answer — then repairs that one fault line and checks whether the repair transfers.</p>
+  <div class="meta"><span><b>8</b> two-tier items</span><span><b>5</b> named fault lines</span><span><b>~3 min</b> per learner</span><span><b>0</b> accounts, works offline</span></div>
+</header>
+
+<main class="stage" id="diagnose">
+  <div class="blob blob-a" aria-hidden="true"></div><div class="blob blob-b" aria-hidden="true"></div>
+  <div class="panel" id="quiz-panel" aria-live="polite"></div>
+  <aside class="panel" id="map-panel" aria-live="polite"></aside>
+</main>
+
+<section id="how">
+  <h2>Right answer, wrong reason? We catch that too.</h2>
+  <p class="lead">Every item asks three things: the answer, the reason, and how sure the learner is. A confident wrong reason is a misconception. An unsure wrong answer is a gap. They need different teaching — so Faultline never treats them the same.</p>
+  <div class="grid3">
+    <div class="card"><div class="num">01 · Diagnose</div><h3>Distractors are evidence</h3><p>Each wrong option is written from a documented misconception, not made up to fill space. Choosing it — and choosing its matching reason — is a signal, weighted by confidence.</p></div>
+    <div class="card"><div class="num">02 · Repair</div><h3>One fault, one repair</h3><p>No generic “practice more fractions.” The learner gets a short interactive repair aimed at their top fault line: re-cutting the unit, benchmarking against one half, or holding the whole constant.</p></div>
+    <div class="card"><div class="num">03 · Transfer</div><h3>Prove it moved</h3><p>A new surface, same deep structure. If the transfer item fails, the diagnosis stays open and the next repair changes strategy instead of repeating louder.</p></div>
+  </div>
+</section>
+
+<section id="class">
+  <h2>What a teacher sees on Monday.</h2>
+  <p class="lead">One class, one glance: which fault line to teach first, and which students are confidently wrong — the group least likely to ask for help. Demo cohort below is synthetic and labelled as such; no real student data is collected or sent anywhere.</p>
+  <table aria-label="Synthetic class fault-line summary">
+    <thead><tr><th>Fault line</th><th>Students affected</th><th>Confidently wrong</th><th>Teach first?</th></tr></thead>
+    <tbody id="class-body"></tbody>
+  </table>
+</section>
+
+<section id="evidence">
+  <h2>Built to be checked, not believed.</h2>
+  <p class="lead">This prototype makes no efficacy claim yet. The evaluation plan is part of the submission: classification agreement against teacher interviews, pre/post transfer gain, and confidence-calibration change — reported whether or not the numbers flatter us.</p>
+  <div class="grid3">
+    <div class="card"><div class="num">Validity</div><h3>Does the label match the learner?</h3><p>Two teachers independently interview 20 learners; Faultline’s top fault line must agree with their judgement on at least 75% before any classroom claim.</p></div>
+    <div class="card"><div class="num">Learning</div><h3>Does the repair transfer?</h3><p>Same-structure, new-surface items one week later — not the item just practised. Gain is reported against a practice-only control.</p></div>
+    <div class="card"><div class="num">Calibration</div><h3>Do learners know what they know?</h3><p>Confident-wrong rate should fall even before accuracy rises. Knowing you are unsure is itself a learning outcome.</p></div>
+  </div>
+</section>
+
+<footer><span>Faultline — ConstructEd 2026 prototype.</span><span>Built with AI assistance, disclosed per hackathon rules.</span><span>All diagnosis runs locally in your browser.</span></footer>
+</div>
+<script>
+"use strict";
+const F=(n,d)=>`<span class="frac"><b>${n}</b><i>${d}</i></span>`;
+const FAULTS={
+ add:{name:"Adding across",desc:"Treats numerator and denominator as separate whole numbers: tops add, bottoms add.",repair:"Re-cut both fractions into a shared unit before combining. The denominator names the size of the pieces — it is not another pile to add."},
+ whole:{name:"Whole-number bias",desc:"Reads the denominator as a quantity: bigger bottom number, bigger fraction.",repair:"Hold the whole fixed and slice it thinner. More slices means each slice is smaller, so the unit fraction shrinks as the denominator grows."},
+ equiv:{name:"Fragile equivalence",desc:"Can rename a fraction by adding, or by scaling one part only — the value quietly changes.",repair:"Renaming must scale both parts by the same factor. Re-cutting every piece into k smaller pieces multiplies the count and the total together."},
+ magnitude:{name:"No magnitude sense",desc:"Computes without benchmarking against 0, one half, and 1, so impossible answers feel fine.",repair:"Benchmark first, compute second. Place each fraction against one half and 1 before touching the arithmetic."},
+ partwhole:{name:"Shifting whole",desc:"Compares fractions of different wholes as if the whole never changed.",repair:"A fraction is meaningless without its whole. Name the whole first; only compare fractions that share it, or compare the actual amounts."}
+};
+const ITEMS=[
+{q:`What is ${F(1,2)} + ${F(1,3)}?`,opts:[
+ {t:F(5,6),ok:1},{t:F(2,5),f:"add"},{t:F(2,6),f:"add"},{t:F(1,5),f:"whole"}],
+ why:[{t:"I re-cut both into sixths, then combined",ok:1},{t:"I added the tops and added the bottoms",f:"add"},{t:"The bigger denominator wins, so I kept it",f:"whole"}]},
+{q:`Which is larger, ${F(1,4)} or ${F(1,8)}?`,opts:[
+ {t:F(1,4),ok:1},{t:F(1,8),f:"whole"},{t:"They are equal",f:"equiv"}],
+ why:[{t:"Cutting the same whole into 8 gives smaller pieces",ok:1},{t:"8 is bigger than 4, so eighths are bigger",f:"whole"},{t:"Both are one piece, so they match",f:"equiv"}]},
+{q:`${F(3,4)} = ? ⁄ 12`,opts:[
+ {t:"9",ok:1},{t:"3",f:"equiv"},{t:"11",f:"equiv"},{t:"6",f:"add"}],
+ why:[{t:"Each quarter becomes 3 twelfths, so 3 quarters become 9",ok:1},{t:"The top stays the same, only the bottom changes",f:"equiv"},{t:"I added 8 to the bottom, so I added 8 to the top",f:"equiv"}]},
+{q:`${F(7,8)} + ${F(12,13)} is closest to…`,opts:[
+ {t:"2",ok:1},{t:"1",f:"magnitude"},{t:F(19,21),f:"add"},{t:F(1,2),f:"magnitude"}],
+ why:[{t:"Each is just under 1, so the sum is just under 2",ok:1},{t:"Fractions are less than 1, so the sum stays near 1",f:"magnitude"},{t:"I added tops and bottoms",f:"add"}]},
+{q:`Ana ate ${F(1,2)} of a small pizza. Ben ate ${F(1,3)} of a large pizza. Who ate more?`,opts:[
+ {t:"Cannot tell from this alone",ok:1},{t:"Ana — a half beats a third",f:"partwhole"},{t:"Ben — thirds of a large pizza are huge",f:"partwhole"}],
+ why:[{t:"The wholes are different sizes, so the fractions alone don't decide",ok:1},{t:"Comparing the fractions is enough",f:"partwhole"},{t:"The bigger pizza always wins",f:"magnitude"}]},
+{q:`What is ${F(5,6)} − ${F(1,2)}?`,opts:[
+ {t:F(1,3),ok:1},{t:F(4,4),f:"add"},{t:F(4,6),f:"equiv"},{t:F(6,8),f:"add"}],
+ why:[{t:`${F(1,2)} is ${F(3,6)}, so the difference is ${F(2,6)} = ${F(1,3)}`,ok:1},{t:"I subtracted the tops and subtracted the bottoms",f:"add"},{t:"I only changed the top number",f:"equiv"}]},
+{q:`Which point on a 0–1 number line is ${F(3,5)}?`,opts:[
+ {t:"Just past the halfway mark",ok:1},{t:"Just past a quarter",f:"magnitude"},{t:"Almost at 1",f:"magnitude"},{t:"Exactly at one half",f:"equiv"}],
+ why:[{t:"Three of five equal parts is a bit more than half",ok:1},{t:"3 and 5 are both small, so it sits near 0",f:"whole"},{t:"The top number is close to the bottom, so it is near 1",f:"magnitude"}]},
+{q:`${F(3,4)} of a class of 24 students wear glasses. How many is that?`,opts:[
+ {t:"18",ok:1},{t:"12",f:"partwhole"},{t:"21",f:"add"},{t:"8",f:"whole"}],
+ why:[{t:"One quarter of 24 is 6, so three quarters is 18",ok:1},{t:"Three quarters means most of them, about half",f:"magnitude"},{t:"24 − 3 = 21",f:"add"}]}
+];
+const TRANSFER={q:`Transfer check: what is ${F(2,3)} + ${F(1,4)}?`,opts:[
+ {t:F(11,12),ok:1},{t:F(3,7),f:"add"},{t:F(3,12),f:"equiv"},{t:"More than 1",f:"magnitude"}]};
+const CLASS=[["add",17,11],["whole",13,6],["equiv",11,4],["magnitude",15,5],["partwhole",8,3]];
+let state;
+function reset(){state={i:0,phase:"quiz",ans:null,why:null,conf:"sure",scores:{},evidence:[],correct:0,confWrong:0,transfer:null,cut:6};
+ for(const k in FAULTS)state.scores[k]=0;}
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function ranked(){return Object.entries(state.scores).sort((a,b)=>b[1]-a[1]);}
+function strength(v){return v>=3?"Strong signal":v>=1.5?"Emerging":v>0?"Weak signal":"No signal";}
+function optBtn(o,i,kind,sel){return `<button class="opt" data-kind="${kind}" data-i="${i}" aria-pressed="${sel===i}">${o.t}</button>`;}
+function renderQuiz(){
+ const p=$("quiz-panel");
+ if(state.phase==="quiz"){
+  const it=ITEMS[state.i];
+  p.innerHTML=`<p class="kicker">Diagnosis · item ${state.i+1} of ${ITEMS.length}</p>
+  <div class="progress" aria-hidden="true"><i style="transform:scaleX(${state.i/ITEMS.length})"></i></div>
+  <div class="q">${it.q}</div>
+  <div class="opts" role="group" aria-label="Answer choices">${it.opts.map((o,i)=>optBtn(o,i,"ans",state.ans)).join("")}</div>
+  ${state.ans!==null?`<div class="why"><p>Why that answer?</p><div class="opts">${it.why.map((o,i)=>optBtn(o,i,"why",state.why)).join("")}</div></div>
+  <div class="seg glass" role="group" aria-label="Confidence">
+    <button data-conf="sure" aria-pressed="${state.conf==="sure"}">I'm sure</button>
+    <button data-conf="unsure" aria-pressed="${state.conf==="unsure"}">I'm guessing</button></div>`:""}
+  <div class="row"><span class="note">Answer, reason, confidence — all three are evidence.</span><div class="sp"></div>
+  <button class="btn btn-primary" id="next" ${state.ans===null||state.why===null?"disabled":""}>${state.i===ITEMS.length-1?"See my fault map":"Next item"}</button></div>`;
+ } else if(state.phase==="repair"){
+  const [top]=ranked()[0],f=FAULTS[top],cut=state.cut;
+  const bar=(label,num,den)=>`<div class="vbar"><span>${label}</span><div class="track"><div class="fill" style="transform:scaleX(${num/den})"></div><div class="cuts" style="--step:${100/cut}%"></div></div></div>`;
+  p.innerHTML=`<p class="kicker">Repair · your top fault line</p><h2>${f.name}</h2>
+  <p class="note" style="font-size:15px">${f.repair}</p>
+  <div class="bars-visual">${bar("1/2",1,2)}${bar("1/3",1,3)}${bar("sum",5,6)}</div>
+  <label class="note" for="cut">Re-cut every whole into <b id="cut-n">${cut}</b> equal pieces. Watch the filled amount: it never changes — only the name of the pieces does. That is why ${F(1,2)} + ${F(1,3)} becomes ${F(3,6)} + ${F(2,6)}, never ${F(2,5)}.</label>
+  <input type="range" id="cut" min="6" max="24" step="6" value="${cut}" aria-label="Pieces per whole">
+  <div class="callout blue"><b>The move to keep</b>Before adding or comparing, ask: are the pieces the same size, and is the whole the same? If not, re-cut first.</div>
+  <div class="row"><button class="btn btn-ghost" id="restart">Restart</button><div class="sp"></div>
+  <button class="btn btn-primary" id="to-transfer">Try the transfer check</button></div>`;
+ } else if(state.phase==="transfer"){
+  p.innerHTML=`<p class="kicker">Transfer · new surface, same structure</p>
+  <div class="q">${TRANSFER.q}</div>
+  <div class="opts">${TRANSFER.opts.map((o,i)=>optBtn(o,i,"transfer",state.transfer)).join("")}</div>
+  <div class="row"><span class="note">No hints this time. This is the evidence that counts.</span><div class="sp"></div>
+  <button class="btn btn-primary" id="finish" ${state.transfer===null?"disabled":""}>Finish</button></div>`;
+ } else {
+  const ok=TRANSFER.opts[state.transfer].ok;
+  p.innerHTML=`<p class="kicker">Result</p><h2>${ok?"The repair transferred.":"Not yet — and that's useful."}</h2>
+  <div class="callout ${ok?"green":"amber"}"><b>${ok?"New problem, repaired thinking.":"The fault line is still open."}</b>
+  ${ok?"You solved a problem you had never practised, using the re-cut move. Faultline would now schedule a delayed check in one week, because same-day success is not retention."
+      :"Faultline would not repeat the same explanation louder. It would switch representation — number line instead of bars — and re-diagnose before trying again."}</div>
+  <p class="note" style="font-size:15px">Score on diagnosis items: <b>${state.correct} / ${ITEMS.length}</b>. Confidently wrong: <b>${state.confWrong}</b> — the answers a grade alone would never flag as urgent.</p>
+  <div class="row"><button class="btn btn-ghost" id="restart">Run it again</button>
+  <button class="btn btn-ghost" id="copy">Copy teacher summary</button><div class="sp"></div>
+  <button class="btn btn-primary" id="download">Download diagnosis (JSON)</button></div>`;
+ }
+ renderMap();
+}
+function renderMap(){
+ const m=$("map-panel"),r=ranked(),max=Math.max(4,...r.map(x=>x[1]));
+ const done=state.phase!=="quiz";
+ m.innerHTML=`<p class="kicker">Live fault map</p><h2>${done?"Your diagnosis":"Signals so far"}</h2>
+ <p class="note">Weighted by answer, reason, and confidence. A confident wrong reason counts most — it marks a belief, not a slip.</p>
+ <div style="margin-top:18px">${r.map(([k,v],idx)=>`<div class="fault">
+   <div class="fault-head"><b>${FAULTS[k].name}</b><span>${strength(v)}</span></div>
+   <div class="bar ${idx===0&&v>=1.5?"hot":""}"><i style="transform:scaleX(${Math.min(1,v/max)})"></i></div>
+   ${idx===0&&v>0?`<p>${FAULTS[k].desc}</p>`:""}</div>`).join("")}</div>
+ ${state.evidence.length?`<p class="kicker" style="margin-top:18px">Evidence</p><ul class="evidence">${state.evidence.slice(-4).map(e=>`<li>${esc(e)}</li>`).join("")}</ul>`
+  :`<div class="callout blue"><b>Nothing to diagnose yet.</b>Answer the first item — including why — and the map starts forming.</div>`}
+ ${done?`<div class="callout amber"><b>Teach this first: ${FAULTS[r[0][0]].name}.</b>It explains the most evidence with one idea. Fixing it should move several items at once — that prediction is testable on the transfer check.</div>`:""}`;
+}
+function submitItem(){
+ const it=ITEMS[state.i],a=it.opts[state.ans],w=it.why[state.why];
+ const mult=state.conf==="sure"?1.5:0.7;
+ if(a.ok&&w.ok){state.correct++;}
+ else{
+  if(state.conf==="sure"&&!a.ok)state.confWrong++;
+  const tags=new Set([a.f,w.f].filter(Boolean));
+  for(const t of tags){state.scores[t]+=(a.f===t?1:0)*mult+(w.f===t?1.2:0)*mult;}
+  const label=[...tags].map(t=>FAULTS[t].name).join(" + ")||"unclassified";
+  state.evidence.push(`Item ${state.i+1}: ${a.ok?"right answer, fragile reason":"wrong answer"} (${state.conf}) → ${label}.`);
+ }
+ state.i++;state.ans=null;state.why=null;state.conf="sure";
+ if(state.i>=ITEMS.length)state.phase="repair";
+ renderQuiz();
+}
+function summary(){
+ const r=ranked();
+ return {tool:"Faultline prototype",score:`${state.correct}/${ITEMS.length}`,confidentlyWrong:state.confWrong,
+ topFaultLine:FAULTS[r[0][0]].name,faultLines:Object.fromEntries(r.map(([k,v])=>[FAULTS[k].name,+v.toFixed(2)])),
+ evidence:state.evidence,transferPassed:!!(state.transfer!==null&&TRANSFER.opts[state.transfer].ok)};
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.kind==="ans"){state.ans=+b.dataset.i;state.why=null;renderQuiz();}
+ else if(b.dataset.kind==="why"){state.why=+b.dataset.i;renderQuiz();}
+ else if(b.dataset.kind==="transfer"){state.transfer=+b.dataset.i;renderQuiz();}
+ else if(b.dataset.conf){state.conf=b.dataset.conf;renderQuiz();}
+ else if(b.id==="next")submitItem();
+ else if(b.id==="to-transfer"){state.phase="transfer";renderQuiz();}
+ else if(b.id==="finish"){state.phase="result";renderQuiz();}
+ else if(b.id==="restart"||b.id==="nav-start"){reset();renderQuiz();$("diagnose").scrollIntoView({behavior:"smooth"});}
+ else if(b.id==="copy"){navigator.clipboard&&navigator.clipboard.writeText(JSON.stringify(summary(),null,2));b.textContent="Copied";}
+ else if(b.id==="download"){
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(summary(),null,2)],{type:"application/json"}));
+  a.download="faultline-diagnosis.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
+});
+let raf=0;
+document.addEventListener("input",e=>{
+ if(e.target.id!=="cut")return;
+ const v=+e.target.value;cancelAnimationFrame(raf);
+ raf=requestAnimationFrame(()=>{state.cut=v;const n=$("cut-n");if(n)n.textContent=v;
+  document.querySelectorAll(".cuts").forEach(c=>c.style.setProperty("--step",(100/v)+"%"));});
+});
+$("class-body").innerHTML=CLASS.map(([k,n,c],i)=>`<tr><td><b>${FAULTS[k].name}</b></td>
+ <td>${n} of 28<div class="bar ${i===0?"hot":""}"><i style="transform:scaleX(${n/28})"></i></div></td>
+ <td>${c}</td><td>${i===0?"Yes — largest, most confident":"After the top fault"}</td></tr>`).join("");
+reset();renderQuiz();
+</script>
+</body>
+</html>
